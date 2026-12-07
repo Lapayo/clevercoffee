@@ -15,6 +15,7 @@ extern double aggTv;
 extern double aggIMax;
 extern double steamKp;
 extern double steamTv;
+extern double pulsorOnDelta;
 extern double brewSetpoint;
 extern double brewTempOffset;
 extern double brewPidDelay;
@@ -230,6 +231,19 @@ void ParameterRegistry::initialize(Config& config) {
         STEAM_SETPOINT_MIN,
         STEAM_SETPOINT_MAX,
         "The temperature that the PID will use for steam mode"
+    );
+
+    addNumericConfigParam<double>(
+        "steam.pulsor_on_delta",
+        "Pulsor On Below Setpoint (°C)",
+        kDouble,
+        sTempSection,
+        204,
+        &pulsorOnDelta,
+        PULSOR_ON_DELTA_MIN,
+        PULSOR_ON_DELTA_MAX,
+        "The pulsor board switches on once the temperature in steam mode is within this many °C of the steam setpoint. It then stays on until steam mode ends, even if the temperature drops again",
+        [&config] { return config.get<bool>("hardware.relays.pulsor.enabled"); }
     );
 
     // Brew Section
@@ -941,6 +955,30 @@ void ParameterRegistry::initialize(Config& config) {
         2,
         "Relay trigger type for pump control",
         [] { return true; },
+        true
+    );
+
+    addBoolConfigParam(
+        "hardware.relays.pulsor.enabled",
+        "Enable Steam Pulsor",
+        sHardwareRelaySection,
+        2104,
+        nullptr,
+        "Enable the steam pulsor board output (GPIO 13). It switches on near the steam setpoint and off when steam mode ends",
+        [] { return true; },
+        true
+    );
+
+    addEnumConfigParam(
+        "hardware.relays.pulsor.trigger_type",
+        "Pulsor Trigger Type",
+        sHardwareRelaySection,
+        2105,
+        nullptr,
+        relayTriggerTypes,
+        2,
+        "Trigger type for the steam pulsor board output",
+        [&config] { return config.get<bool>("hardware.relays.pulsor.enabled"); },
         true
     );
 

@@ -147,6 +147,9 @@ Relay* heaterRelay = nullptr;
 Relay* pumpRelay = nullptr;
 Relay* valveRelay = nullptr;
 
+GPIOPin* pulsorRelayPin = nullptr;
+Relay* pulsorRelay = nullptr;
+
 Switch* powerSwitch = nullptr;
 Switch* brewSwitch = nullptr;
 Switch* steamSwitch = nullptr;
@@ -164,6 +167,7 @@ void setRuntimePidState(bool enabled);
 void loopcalibrate();
 void loopPid();
 void loopLED();
+void loopPulsor();
 void checkWaterTank();
 void printMachineState();
 char const* machinestateEnumToString(MachineState machineState);
@@ -187,6 +191,8 @@ double setpoint = brewSetpoint;
 double steamSetpoint = STEAMSETPOINT;
 double steamKp = STEAMKP;
 double steamTv = STEAMTV;
+double pulsorOnDelta = PULSOR_ON_DELTA;
+bool pulsorOn = false;
 double aggKp = AGGKP;
 double aggTn = AGGTN;
 double aggTv = AGGTV;
@@ -1005,6 +1011,13 @@ void setup() {
     pumpRelay = new Relay(*pumpRelayPin, pumpTriggerType);
     pumpRelay->off();
 
+    if (config.get<bool>("hardware.relays.pulsor.enabled")) {
+        pulsorRelayPin = new GPIOPin(PIN_PULSOR, GPIOPin::OUT);
+        const auto pulsorTriggerType = static_cast<Relay::TriggerType>(config.get<int>("hardware.relays.pulsor.trigger_type"));
+        pulsorRelay = new Relay(*pulsorRelayPin, pulsorTriggerType);
+        pulsorRelay->off();
+    }
+
     if (config.get<bool>("hardware.switches.power.enabled")) {
         const auto type = static_cast<Switch::Type>(config.get<int>("hardware.switches.power.type"));
         const auto mode = static_cast<Switch::Mode>(config.get<int>("hardware.switches.power.mode"));
@@ -1130,6 +1143,11 @@ void setup() {
 
             if (config.get<bool>("hardware.sensors.pressure.enabled")) {
                 mqttSensors["pressure"] = [] { return inputPressureFilter; };
+            }
+
+            if (config.get<bool>("hardware.relays.pulsor.enabled")) {
+                mqttSensors["pulsorOn"] = [] { return pulsorOn; };
+                mqttVars["pulsorOnDelta"] = "steam.pulsor_on_delta";
             }
 
             snprintf(topic_will, sizeof(topic_will), "%s%s/%s", mqtt_topic_prefix.c_str(), hostname.c_str(), "status");
@@ -1260,6 +1278,9 @@ void loop() {
 
     // Update LED output based on machine state
     loopLED();
+
+    // Update steam pulsor board output
+    loopPulsor();
 
     // print timing related data to check what is causing stutters
     debugTimingLoop();
@@ -1537,6 +1558,44 @@ void loopLED() {
     // steam LED on if in steam mode
     if (config.get<bool>("hardware.leds.steam.enabled") && steamLed != nullptr) {
         steamLed->setGPIOState(machineState == kSteam);
+    }
+}
+
+/**
+ * @brief Drive the steam pulsor board output
+ *
+ * @details The pulsor switches on once the temperature in steam mode comes within
+ *          pulsorOnDelta of the steam setpoint and then stays on, even if the temperature
+ *          drops while steaming. It switches off as soon as the machine leaves steam mode:
+ *          steam switched off, PID disabled, standby, emergency stop or sensor error.
+ */
+void loopPulsor() {
+    if (pulsorRelay == nullptr) {
+        return;
+    }
+
+    bool shouldBeOn = pulsorOn;
+
+    if (machineState != kSteam) {
+        shouldBeOn = false;
+    }
+    else if (!pulsorOn && temperature >= steamSetpoint - pulsorOnDelta) {
+        shouldBeOn = true;
+    }
+
+    if (shouldBeOn == pulsorOn) {
+        return;
+    }
+
+    pulsorOn = shouldBeOn;
+
+    if (pulsorOn) {
+        pulsorRelay->on();
+        LOGF(INFO, "Steam pulsor on at %.1f °C", temperature);
+    }
+    else {
+        pulsorRelay->off();
+        LOG(INFO, "Steam pulsor off");
     }
 }
 
