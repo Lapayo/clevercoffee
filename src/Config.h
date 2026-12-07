@@ -332,6 +332,7 @@ class Config {
 
             // Steam
             _configDefs.emplace("steam.setpoint", ConfigDef::forDouble(STEAMSETPOINT, STEAM_SETPOINT_MIN, STEAM_SETPOINT_MAX));
+            _configDefs.emplace("steam.pulsor_on_delta", ConfigDef::forDouble(PULSOR_ON_DELTA, PULSOR_ON_DELTA_MIN, PULSOR_ON_DELTA_MAX));
 
             // Backflushing
             _configDefs.emplace("backflush.cycles", ConfigDef::forInt(BACKFLUSH_CYCLES, BACKFLUSH_CYCLES_MIN, BACKFLUSH_CYCLES_MAX));
@@ -387,6 +388,8 @@ class Config {
             _configDefs.emplace("hardware.relays.heater.trigger_type", ConfigDef::forInt(Relay::HIGH_TRIGGER, 0, 1));
             _configDefs.emplace("hardware.relays.valve.trigger_type", ConfigDef::forInt(Relay::HIGH_TRIGGER, 0, 1));
             _configDefs.emplace("hardware.relays.pump.trigger_type", ConfigDef::forInt(Relay::HIGH_TRIGGER, 0, 1));
+            _configDefs.emplace("hardware.relays.pulsor.enabled", ConfigDef::forBool(false));
+            _configDefs.emplace("hardware.relays.pulsor.trigger_type", ConfigDef::forInt(Relay::HIGH_TRIGGER, 0, 1));
 
             // Hardware - Switches
             _configDefs.emplace("hardware.switches.brew.enabled", ConfigDef::forBool(false));

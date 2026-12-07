@@ -36,6 +36,7 @@
 #define PIN_VALVE  17
 #define PIN_PUMP   27
 #define PIN_HEATER 2
+#define PIN_PULSOR 13 // Steam pulsor board (optional)
 
 // LEDs
 #define PIN_STATUSLED 26

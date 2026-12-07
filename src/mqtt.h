@@ -702,6 +702,10 @@ inline int sendHASSIODiscoveryMsg() {
         failures += publishDiscovery(GenerateSensorDevice("pressure", "Pressure", "bar", "pressure"));
     }
 
+    if (config.get<bool>("hardware.relays.pulsor.enabled")) {
+        failures += publishDiscovery(GenerateNumberDevice("pulsorOnDelta", "Pulsor On Below Steam Setpoint", PULSOR_ON_DELTA_MIN, PULSOR_ON_DELTA_MAX, 0.1, "°C"));
+    }
+
     if (failures > 0) {
         LOGF(DEBUG, "Hassio failed to send %d entries", failures);
         hassioFailed = true;

@@ -240,6 +240,19 @@ For each LED type (status, brew, steam):
     - `1`: High trigger (active high)
 - **Description**: Pump relay trigger type
 
+### `hardware.relays.pulsor.enabled`
+- **Type**: Boolean
+- **Default**: `false`
+- **Description**: Enable the steam pulsor board output on GPIO 13. It switches on near the steam setpoint (see `steam.pulsor_on_delta`) and off when steam mode ends
+
+### `hardware.relays.pulsor.trigger_type`
+- **Type**: Integer (enum)
+- **Default**: `1`
+- **Valid Values**:
+    - `0`: Low trigger (active low)
+    - `1`: High trigger (active high)
+- **Description**: Steam pulsor output trigger type
+
 ## Sensors
 
 ## Temperature Sensor
@@ -496,6 +509,12 @@ For each switch type (brew, power, steam):
 - **Default**: `120.0`
 - **Range**: 100.0-140.0
 - **Description**: Target temperature for steam mode
+
+### `steam.pulsor_on_delta`
+- **Type**: Double (°C)
+- **Default**: `2.0`
+- **Range**: 0.0-20.0
+- **Description**: The steam pulsor switches on once the temperature in steam mode is within this many °C of the steam setpoint. It stays on, even if the temperature drops, until steam mode ends. Only used when `hardware.relays.pulsor.enabled` is set
 
 ---
 
