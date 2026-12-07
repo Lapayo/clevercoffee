@@ -50,6 +50,10 @@ class Config {
 
             initializeConfigDefs();
 
+            if (addMissingDefaults() > 0) {
+                return save();
+            }
+
             return true;
         }
 
@@ -223,6 +227,60 @@ class Config {
         template <typename Func>
         auto navigatePath(const String& path, Func&& leafHandler, bool createMissing = false) {
             return navigatePath(_doc.as<JsonVariant>(), path, std::forward<Func>(leafHandler), createMissing);
+        }
+
+        /**
+         * @brief Write the default value of a config definition into the document
+         *
+         * @return true if the value was set, false otherwise
+         */
+        bool setDefaultValue(const String& path, const ConfigDef& configDef) {
+            switch (configDef.type) {
+                case ConfigDef::BOOL:
+                    LOGF(DEBUG, "Setting bool %s = %s", path.c_str(), configDef.boolVal ? "true" : "false");
+                    return setJsonValue(_doc, path, configDef.boolVal);
+
+                case ConfigDef::INT:
+                    LOGF(DEBUG, "Setting int %s = %d", path.c_str(), configDef.intVal);
+                    return setJsonValue(_doc, path, configDef.intVal);
+
+                case ConfigDef::DOUBLE:
+                    LOGF(DEBUG, "Setting double %s = %f", path.c_str(), configDef.doubleVal);
+                    return setJsonValue(_doc, path, configDef.doubleVal);
+
+                case ConfigDef::STRING:
+                    LOGF(DEBUG, "Setting string %s = '%s'", path.c_str(), configDef.stringVal.c_str());
+                    return setJsonValue(_doc, path, configDef.stringVal);
+
+                default:
+                    LOGF(ERROR, "Unknown config type for path: %s", path.c_str());
+                    return false;
+            }
+        }
+
+        /**
+         * @brief Add default values for config definitions missing from a loaded file
+         *
+         * @details Config files saved by older firmware lack parameters added later. Reading a
+         *          missing key returns 0/false/"" instead of the parameter's default, so fill
+         *          them in once after loading.
+         *
+         * @return number of values that were added
+         */
+        int addMissingDefaults() {
+            int added = 0;
+
+            for (const auto& [path, configDef] : _configDefs) {
+                const auto pathStr = String(path.c_str());
+                const bool exists = navigatePath(pathStr, [](const JsonVariantConst parent, const String& leafKey) { return !leafKey.isEmpty() && !parent.isNull() && !parent[leafKey].isNull(); });
+
+                if (!exists && setDefaultValue(pathStr, configDef)) {
+                    LOGF(INFO, "Added missing config value %s with its default", pathStr.c_str());
+                    added++;
+                }
+            }
+
+            return added;
         }
 
         inline static auto CONFIG_FILE = "/config.json";
@@ -411,33 +469,7 @@ class Config {
 
                 LOGF(DEBUG, "Processing path: '%s'", pathStr.c_str());
 
-                bool success = false;
-
-                switch (configDef.type) {
-                    case ConfigDef::BOOL:
-                        LOGF(DEBUG, "Setting bool %s = %s", pathStr.c_str(), configDef.boolVal ? "true" : "false");
-                        success = setJsonValue(_doc, pathStr, configDef.boolVal);
-                        break;
-
-                    case ConfigDef::INT:
-                        LOGF(DEBUG, "Setting int %s = %d", pathStr.c_str(), configDef.intVal);
-                        success = setJsonValue(_doc, pathStr, configDef.intVal);
-                        break;
-
-                    case ConfigDef::DOUBLE:
-                        LOGF(DEBUG, "Setting double %s = %f", pathStr.c_str(), configDef.doubleVal);
-                        success = setJsonValue(_doc, pathStr, configDef.doubleVal);
-                        break;
-
-                    case ConfigDef::STRING:
-                        LOGF(DEBUG, "Setting string %s = '%s'", pathStr.c_str(), configDef.stringVal.c_str());
-                        success = setJsonValue(_doc, pathStr, configDef.stringVal);
-                        break;
-
-                    default:
-                        LOGF(ERROR, "Unknown config type for path: %s", pathStr.c_str());
-                        continue;
-                }
+                const bool success = setDefaultValue(pathStr, configDef);
 
                 if (success) {
                     successCount++;
