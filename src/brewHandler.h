@@ -59,9 +59,10 @@ inline bool checkBrewStates() {
 
 /**
  * @brief turns off valve if not in an active brew state or if machineState changes away from one related to brewing or flushing
+ * @details Steam pump pulsing keeps the valve open on purpose, it closes the valve itself when pulsing stops
  */
 inline void valveSafetyShutdownCheck() {
-    if (!checkBrewActive() && !checkBrewStates()) {
+    if (!checkBrewActive() && !checkBrewStates() && !steamPulseActive) {
         valveRelay->off();
     }
 }

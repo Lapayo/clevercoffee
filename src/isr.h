@@ -16,12 +16,33 @@ unsigned int isrWatchdog = 0; // test to verify ISR active
 unsigned long windowStartTime;
 unsigned int windowSize = 1000;
 
+// Steam pump pulsing, controlled by loopSteamPulse() in main.cpp
+volatile bool steamPulseActive = false;
+volatile unsigned int steamPulseOnMs = 0;
+volatile unsigned int steamPulsePeriodMs = 0;
+unsigned int steamPulseCounter = 0;
+
 void IRAM_ATTR onTimer() {
     if (pidOutput <= isrCounter) {
         heaterRelay->off();
     }
     else {
         heaterRelay->on();
+    }
+
+    if (steamPulseActive) {
+        if (steamPulseCounter < steamPulseOnMs) {
+            pumpRelay->on();
+        }
+        else {
+            pumpRelay->off();
+        }
+
+        steamPulseCounter += 10;
+
+        if (steamPulseCounter >= steamPulsePeriodMs) {
+            steamPulseCounter = 0;
+        }
     }
 
     isrWatchdog++;

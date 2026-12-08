@@ -18,6 +18,9 @@
 #define SETPOINT                 95.0              // brew temperature setpoint
 #define TEMPOFFSET               0.0               // brew temperature setpoint
 #define STEAMSETPOINT            120.0             // steam temperature setpoint
+#define STEAM_PULSE_ON_DELTA     2.0               // pump pulsing in steam mode starts once the temperature is within this many °C of the steam setpoint
+#define STEAM_PULSE_ON_TIME      60                // pump on time per pulse in ms
+#define STEAM_PULSE_PAUSE_TIME   880               // pause between pump pulses in ms
 #define SCALE_CALIBRATION_FACTOR 1.00              // Raw data is divided by this value to convert to readable data
 #define SCALE_KNOWN_WEIGHT       267.00            // Calibration weight for scale (weight of the tray)
 #define SCALE_SAMPLES            2                 // Number of samples used for calibration
@@ -73,6 +76,12 @@
 #define BREW_SETPOINT_MAX             110.0
 #define STEAM_SETPOINT_MIN            100.0
 #define STEAM_SETPOINT_MAX            140.0
+#define STEAM_PULSE_ON_DELTA_MIN      0.0
+#define STEAM_PULSE_ON_DELTA_MAX      20.0
+#define STEAM_PULSE_ON_TIME_MIN       10
+#define STEAM_PULSE_ON_TIME_MAX       1000
+#define STEAM_PULSE_PAUSE_TIME_MIN    100
+#define STEAM_PULSE_PAUSE_TIME_MAX    30000
 #define BREW_TEMP_OFFSET_MIN          0.0
 #define BREW_TEMP_OFFSET_MAX          20.0
 #define TARGET_BREW_TIME_MIN          1.0

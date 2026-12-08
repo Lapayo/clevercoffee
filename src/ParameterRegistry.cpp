@@ -15,6 +15,10 @@ extern double aggTv;
 extern double aggIMax;
 extern double steamKp;
 extern double steamTv;
+extern bool steamPulseEnabled;
+extern double steamPulseOnDelta;
+extern int steamPulseOnTime;
+extern int steamPulsePauseTime;
 extern double brewSetpoint;
 extern double brewTempOffset;
 extern double brewPidDelay;
@@ -230,6 +234,54 @@ void ParameterRegistry::initialize(Config& config) {
         STEAM_SETPOINT_MIN,
         STEAM_SETPOINT_MAX,
         "The temperature that the PID will use for steam mode"
+    );
+
+    addBoolConfigParam(
+        "steam.pulse.enabled",
+        "Steam Pump Pulsing",
+        sTempSection,
+        204,
+        &steamPulseEnabled,
+        "Steam for thermoblock machines: opens the valve and pulses the pump so small amounts of water flow through the thermoblock and turn into steam. Pulsing starts near the steam setpoint and runs until steam mode ends, even if the temperature drops"
+    );
+
+    addNumericConfigParam<double>(
+        "steam.pulse.on_delta",
+        "Pulsing Starts Below Setpoint (°C)",
+        kDouble,
+        sTempSection,
+        205,
+        &steamPulseOnDelta,
+        STEAM_PULSE_ON_DELTA_MIN,
+        STEAM_PULSE_ON_DELTA_MAX,
+        "Pump pulsing starts once the temperature in steam mode is within this many °C of the steam setpoint",
+        [&config] { return config.get<bool>("steam.pulse.enabled"); }
+    );
+
+    addNumericConfigParam<int>(
+        "steam.pulse.on_time",
+        "Pulse On Time (ms)",
+        kInteger,
+        sTempSection,
+        206,
+        &steamPulseOnTime,
+        STEAM_PULSE_ON_TIME_MIN,
+        STEAM_PULSE_ON_TIME_MAX,
+        "How long the pump runs per pulse, in 10 ms steps",
+        [&config] { return config.get<bool>("steam.pulse.enabled"); }
+    );
+
+    addNumericConfigParam<int>(
+        "steam.pulse.pause_time",
+        "Pulse Pause (ms)",
+        kInteger,
+        sTempSection,
+        207,
+        &steamPulsePauseTime,
+        STEAM_PULSE_PAUSE_TIME_MIN,
+        STEAM_PULSE_PAUSE_TIME_MAX,
+        "Pause between two pump pulses, in 10 ms steps",
+        [&config] { return config.get<bool>("steam.pulse.enabled"); }
     );
 
     // Brew Section
