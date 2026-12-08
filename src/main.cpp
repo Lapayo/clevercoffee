@@ -164,6 +164,7 @@ void setRuntimePidState(bool enabled);
 void loopcalibrate();
 void loopPid();
 void loopLED();
+void loopSteamPulse();
 void checkWaterTank();
 void printMachineState();
 char const* machinestateEnumToString(MachineState machineState);
@@ -187,6 +188,11 @@ double setpoint = brewSetpoint;
 double steamSetpoint = STEAMSETPOINT;
 double steamKp = STEAMKP;
 double steamTv = STEAMTV;
+bool steamPulseEnabled = false;
+double steamPulseOnDelta = STEAM_PULSE_ON_DELTA;
+int steamPulseOnTime = STEAM_PULSE_ON_TIME;
+int steamPulsePauseTime = STEAM_PULSE_PAUSE_TIME;
+bool steamPulseLatched = false;
 double aggKp = AGGKP;
 double aggTn = AGGTN;
 double aggTv = AGGTV;
@@ -1132,6 +1138,12 @@ void setup() {
                 mqttSensors["pressure"] = [] { return inputPressureFilter; };
             }
 
+            mqttVars["steamPulseEnabled"] = "steam.pulse.enabled";
+            mqttVars["steamPulseOnDelta"] = "steam.pulse.on_delta";
+            mqttVars["steamPulseOnTime"] = "steam.pulse.on_time";
+            mqttVars["steamPulsePauseTime"] = "steam.pulse.pause_time";
+            mqttSensors["steamPulseActive"] = [] { return steamPulseActive ? 1.0 : 0.0; };
+
             snprintf(topic_will, sizeof(topic_will), "%s%s/%s", mqtt_topic_prefix.c_str(), hostname.c_str(), "status");
             snprintf(topic_set, sizeof(topic_set), "%s%s/+/%s", mqtt_topic_prefix.c_str(), hostname.c_str(), "set");
             mqtt.setServer(mqtt_server_ip.c_str(), mqtt_server_port);
@@ -1260,6 +1272,9 @@ void loop() {
 
     // Update LED output based on machine state
     loopLED();
+
+    // Pulse the pump while steaming
+    loopSteamPulse();
 
     // print timing related data to check what is causing stutters
     debugTimingLoop();
@@ -1537,6 +1552,64 @@ void loopLED() {
     // steam LED on if in steam mode
     if (config.get<bool>("hardware.leds.steam.enabled") && steamLed != nullptr) {
         steamLed->setGPIOState(machineState == kSteam);
+    }
+}
+
+/**
+ * @brief Steam for thermoblock machines: pulse the pump with the valve open while steaming
+ *
+ * @details Pulsing starts once the temperature in steam mode comes within steamPulseOnDelta
+ *          of the steam setpoint and then latches: it keeps going if the temperature drops
+ *          while steaming. It ends as soon as the machine leaves steam mode (steam switched
+ *          off, PID disabled, standby, emergency stop, sensor error) or hot water is drawn.
+ *          It pauses while the water tank sensor reports an empty tank, and does not run
+ *          while no pulse on time is set (configs from older firmware read it as 0).
+ *
+ *          The pulses themselves are generated in the 10 ms timer ISR (isr.h), so their
+ *          timing does not depend on how long the main loop takes.
+ */
+void loopSteamPulse() {
+    if (!steamPulseEnabled || machineState != kSteam || checkHotWaterStates()) {
+        steamPulseLatched = false;
+    }
+    else if (!steamPulseLatched && temperature >= steamSetpoint - steamPulseOnDelta) {
+        steamPulseLatched = true;
+        LOGF(INFO, "Steam pump pulsing armed at %.1f °C", temperature);
+    }
+
+    const bool waterAvailable = !config.get<bool>("hardware.sensors.watertank.enabled") || waterTankFull;
+    const bool shouldPulse = steamPulseLatched && waterAvailable && steamPulseOnTime > 0;
+
+    steamPulseOnMs = steamPulseOnTime;
+    steamPulsePeriodMs = steamPulseOnTime + steamPulsePauseTime;
+
+    if (shouldPulse == steamPulseActive) {
+        return;
+    }
+
+    if (shouldPulse) {
+        // Open the valve before the first pulse so the pumped water can flow through
+        valveRelay->on();
+
+        steamPulseCounter = 0;
+        steamPulseActive = true;
+        LOGF(INFO, "Steam pump pulsing started (%d ms on, %d ms pause), valve open", steamPulseOnTime, steamPulsePauseTime);
+    }
+    else {
+        steamPulseActive = false;
+
+        // Hand the pump back: hot water may have switched it on while the ISR was still pulsing
+        if (checkHotWaterStates()) {
+            pumpRelay->on();
+        }
+        else {
+            pumpRelay->off();
+        }
+
+        // Hot water does not use the valve, so it is always closed again
+        valveRelay->off();
+
+        LOG(INFO, "Steam pump pulsing stopped, valve closed");
     }
 }
 

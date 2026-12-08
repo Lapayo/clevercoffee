@@ -702,6 +702,11 @@ inline int sendHASSIODiscoveryMsg() {
         failures += publishDiscovery(GenerateSensorDevice("pressure", "Pressure", "bar", "pressure"));
     }
 
+    failures += publishDiscovery(GenerateSwitchDevice("steamPulseEnabled", "Steam Pump Pulsing"));
+    failures += publishDiscovery(GenerateNumberDevice("steamPulseOnDelta", "Steam Pulsing Starts Below Setpoint", STEAM_PULSE_ON_DELTA_MIN, STEAM_PULSE_ON_DELTA_MAX, 0.1, "°C"));
+    failures += publishDiscovery(GenerateNumberDevice("steamPulseOnTime", "Steam Pulse On Time", STEAM_PULSE_ON_TIME_MIN, STEAM_PULSE_ON_TIME_MAX, 10, "ms"));
+    failures += publishDiscovery(GenerateNumberDevice("steamPulsePauseTime", "Steam Pulse Pause", STEAM_PULSE_PAUSE_TIME_MIN, STEAM_PULSE_PAUSE_TIME_MAX, 10, "ms"));
+
     if (failures > 0) {
         LOGF(DEBUG, "Hassio failed to send %d entries", failures);
         hassioFailed = true;

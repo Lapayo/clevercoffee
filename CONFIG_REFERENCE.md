@@ -497,6 +497,29 @@ For each switch type (brew, power, steam):
 - **Range**: 100.0-140.0
 - **Description**: Target temperature for steam mode
 
+### `steam.pulse.enabled`
+- **Type**: Boolean
+- **Default**: `false`
+- **Description**: Steam for thermoblock machines: in steam mode, open the valve and pulse the pump so small amounts of water flow through the thermoblock and turn into steam. Pulsing starts near the steam setpoint (see `steam.pulse.on_delta`) and then runs, even if the temperature drops, until steam mode ends or hot water is drawn. It pauses while the water tank sensor (if enabled) reports an empty tank. Requires `steam.pulse.on_time` to be set
+
+### `steam.pulse.on_delta`
+- **Type**: Double (°C)
+- **Default**: `2.0`
+- **Range**: 0.0-20.0
+- **Description**: Pump pulsing starts once the temperature in steam mode is within this many °C of the steam setpoint
+
+### `steam.pulse.on_time`
+- **Type**: Integer (ms)
+- **Default**: `60`
+- **Range**: 10-1000
+- **Description**: Pump on time per pulse. Applied in 10 ms steps
+
+### `steam.pulse.pause_time`
+- **Type**: Integer (ms)
+- **Default**: `880`
+- **Range**: 100-30000
+- **Description**: Pause between two pump pulses. Applied in 10 ms steps
+
 ---
 
 ## System Settings

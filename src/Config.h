@@ -274,6 +274,10 @@ class Config {
 
             // Steam
             _configDefs.emplace("steam.setpoint", ConfigDef::forDouble(STEAMSETPOINT, STEAM_SETPOINT_MIN, STEAM_SETPOINT_MAX));
+            _configDefs.emplace("steam.pulse.enabled", ConfigDef::forBool(false));
+            _configDefs.emplace("steam.pulse.on_delta", ConfigDef::forDouble(STEAM_PULSE_ON_DELTA, STEAM_PULSE_ON_DELTA_MIN, STEAM_PULSE_ON_DELTA_MAX));
+            _configDefs.emplace("steam.pulse.on_time", ConfigDef::forInt(STEAM_PULSE_ON_TIME, STEAM_PULSE_ON_TIME_MIN, STEAM_PULSE_ON_TIME_MAX));
+            _configDefs.emplace("steam.pulse.pause_time", ConfigDef::forInt(STEAM_PULSE_PAUSE_TIME, STEAM_PULSE_PAUSE_TIME_MIN, STEAM_PULSE_PAUSE_TIME_MAX));
 
             // Backflushing
             _configDefs.emplace("backflush.cycles", ConfigDef::forInt(BACKFLUSH_CYCLES, BACKFLUSH_CYCLES_MIN, BACKFLUSH_CYCLES_MAX));
